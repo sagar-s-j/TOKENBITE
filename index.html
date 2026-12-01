@@ -149,6 +149,14 @@ body.fo #fb i:nth-child(1){transform:translateY(8px) rotate(45deg)}body.fo #fb i
 .fq{display:grid;gap:12px;max-width:760px}.q{background:#fff;border-radius:18px;padding:0 22px}.q summary{list-style:none;cursor:pointer;font-weight:700;padding:18px 0;display:flex;justify-content:space-between;gap:12px}.q summary::-webkit-details-marker{display:none}.q summary::after{content:'+';font-family:var(--d);transition:transform .3s cubic-bezier(.2,1.5,.4,1)}.q[open] summary::after{transform:rotate(45deg)}.q p{color:var(--mu);padding-bottom:18px;animation:rise .4s both}
 .ft{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;max-width:1180px;margin:4vh auto 0;padding:28px 5vw 40px;border-top:2px dashed var(--ln)}.ft a{cursor:pointer;font-weight:600;margin-right:18px}.ft .logo{margin:0}.ft small{color:var(--mu)}
 @media(max-width:760px){.zz,.hd{grid-template-columns:1fr}.zz{min-height:0;gap:16px;margin-bottom:6vh}.zz.r .zc{order:0}.ze{aspect-ratio:2}}
+
+/* ===== Loyalty: every 6th item free (NEW) ===== */
+.ly{background:#fff;border-radius:18px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ld{display:flex;gap:6px}
+.ld i{width:24px;height:24px;border-radius:50%;background:var(--pp);border:1.5px solid var(--ln);display:grid;place-items:center;font-size:.7rem;font-style:normal;font-weight:700;transition:all .3s cubic-bezier(.2,1.5,.4,1)}
+.ld i.on{background:var(--tk);border-color:var(--ink);transform:scale(1.1)}
+.ld i.fr{background:var(--gr);border-color:var(--gr);transform:scale(1.15)}
+.lt{flex:1;min-width:150px}.lt b{display:block;font-size:.9rem}.lt small{display:block;color:var(--mu);font-weight:600}
 </style></head><body>
 <nav><a class="logo" onclick="go('home')">skip<i>the</i>queue</a><div class="nv"><a onclick="go('find')">Find food</a><a onclick="go('auth',{role:'o',mode:'up'})">For hotels</a><span id="u"></span></div></nav>
 <main id="v"></main><div id="cb"></div><div id="ov"><i></i><p>Processing payment</p></div><div id="tt"></div><div id="fo" onclick="fab(0)"></div><div id="fab"><div id="fm"></div><button id="fb" aria-label="Open menu" aria-expanded="false" onclick="fab()"><i></i><i></i><i></i></button></div>
@@ -262,4 +270,105 @@ $('#fm').innerHTML=it.map((x,i)=>`<button class="fi ${x[3]&&x[3]===cv?'on':''}" 
 document.body.classList.toggle('fo',o);$('#fb').setAttribute('aria-expanded',o);$('#fb').setAttribute('aria-label',o?'Close menu':'Open menu')}
 addEventListener('keydown',e=>{if(e.key==='Escape')fab(0)});
 nav();setTimeout(()=>go('home'),SPL?950:0);
-</script></body></html>
+</script>
+
+<!-- ===== Loyalty: every 6th item free (NEW, added after your original script) ===== -->
+<script>
+(()=>{
+const LYC=()=>L('stq_l',{}),
+lyc=()=>ss&&ss.r==='c'?(LYC()[ss.k]||0):0,
+lyU=()=>Object.values(cart).reduce((s,c)=>s+c.q,0),
+lyF=()=>Math.floor((lyc()+lyU())/6)-Math.floor(lyc()/6),
+lyD=()=>{const f=lyF(),a=[];Object.values(cart).forEach(c=>{for(let i=0;i<c.q;i++)a.push(c.p)});a.sort((x,y)=>x-y);return a.slice(0,f).reduce((s,p)=>s+p,0)},
+lyN=()=>tot()-lyD();
+
+function lyS(){
+  const c=lyc(),n=lyU(),f=lyF(),m=(c+n)%6,full=f>0&&m===0,sh=full?5:m;
+  const msg=f>0?`🎉 Free item unlocked! −₹${lyD()} on this order`
+    :m===5?'Add 1 more item and it is free!'
+    :`${5-m} more item${5-m>1?'s':''} and the next one is free`;
+  return `<div class="ld">${[0,1,2,3,4].map(i=>`<i class="${i<sh?'on':''}">${i<sh?'✓':''}</i>`).join('')}<i class="${f>0?'fr':''}">🎁</i></div>
+  <div class="lt"><b>Free item reward · ${sh} of 5 ordered</b><small>${msg}${ss&&ss.r==='c'?'':' Log in to track your count.'}</small></div>`;
+}
+
+/* live cart bar + live strip */
+const _bar=bar;
+bar=function(b){
+  _bar(b);
+  const e=$('#cb'),sm=e&&e.querySelector('small');
+  if(sm&&Object.keys(cart).length)sm.textContent='₹'+lyN()+(lyD()?' · 🎁 free item':'');
+  const y=$('#ly');if(y)y.innerHTML=lyS();
+};
+
+/* menu page: add the strip under the hotel header */
+const _menu=R.menu;
+R.menu=function(a){
+  _menu(a);
+  const mh=$('#v .mh');
+  if(mh&&!$('#ly'))mh.insertAdjacentHTML('afterend','<div class="ly" id="ly">'+lyS()+'</div>');
+};
+
+/* checkout: show discount, new total, strip */
+const _pay=R.pay;
+R.pay=function(a){
+  _pay(a);
+  const bx=$('#v .bx');if(!bx)return;
+  const tt=bx.querySelector('.ln.tt'),d=lyD();
+  if(d&&tt){
+    tt.insertAdjacentHTML('beforebegin',`<div class="ln"><span>🎁 Free item reward</span><b>−₹${d}</b></div>`);
+    tt.lastElementChild.textContent='₹'+lyN();
+  }
+  const pb=$('#v .btn.t.wide');if(pb)pb.textContent='Pay ₹'+lyN()+' and get token';
+  bx.insertAdjacentHTML('afterend','<div class="ly">'+lyS()+'</div>');
+};
+
+/* when payment is made: remember discount + units, apply them once the order exists */
+let pend=null;
+const _payFn=pay;
+pay=function(){
+  if(ss&&ss.r==='c')pend={d:lyD(),n:lyU(),k:ss.k};
+  _payFn();
+};
+
+/* token page: save discounted total, update count, show reward */
+const _tok=R.tok;
+R.tok=function(a){
+  if(pend){
+    const os=OR(),o=os.find(x=>x.id===last);
+    if(o&&o.disc===undefined){
+      o.disc=pend.d;o.n=pend.n;o.total=Math.max(0,o.total-pend.d);S('stq_o',os);
+      const l=LYC();l[pend.k]=(l[pend.k]||0)+pend.n;S('stq_l',l);
+    }
+    pend=null;
+  }
+  _tok(a);
+  const o=OR().find(x=>x.id===last),tk=$('#v .tkt.c');if(!o||!tk)return;
+  const tt=tk.querySelector('.ln.tt');
+  if(o.disc&&tt)tt.insertAdjacentHTML('beforebegin',`<div class="ln"><span>🎁 Free item reward</span><b>−₹${o.disc}</b></div>`);
+  const st=$('#stt');if(st)st.insertAdjacentHTML('beforebegin','<div class="ly">'+lyS()+'</div>');
+};
+
+/* rejected order: take its items off the customer's count */
+const _up=up;
+up=function(id,s){
+  const o=OR().find(x=>x.id===id);
+  if(o&&s==='Rejected'&&o.s==='Preparing'&&o.n){
+    const l=LYC();l[o.ph]=Math.max(0,(l[o.ph]||0)-o.n);S('stq_l',l);
+  }
+  _up(id,s);
+};
+
+/* owner dashboard: flag orders that contain a free item */
+const _ords=ords;
+ords=function(f){
+  _ords(f);
+  if(!ss||ss.r!=='o')return;
+  const os=OR().filter(o=>o.h===ss.h).sort((a,b)=>b.t-a.t);
+  document.querySelectorAll('#ol .oc').forEach((el,i)=>{
+    const o=os[i],sm=el.querySelector('.of small');
+    if(o&&o.disc&&sm)sm.textContent+=' · 🎁 free −₹'+o.disc;
+  });
+};
+})();
+</script>
+</body></html>
