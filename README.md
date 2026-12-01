@@ -69,6 +69,8 @@ node scripts/generate-seed.js
 
 - `POST /api/auth` — customer/owner signup and login; records every attempt and applies login rate limiting.
 - `GET /api/history` — authenticated login history for the current customer or owner.
+- `GET /api/hotels` — public database-backed hotel list with current menus.
+- `GET /api/menu?hotel=ID` — public database-backed menu for one hotel.
 - `GET /api/orders` — authenticated customer history or owner hotel orders.
 - `POST /api/orders` — customer order creation; prices and availability are recomputed from PostgreSQL.
 - `PATCH /api/orders` — owner-only status changes and per-item unavailable toggles for the owner’s hotel.
@@ -93,7 +95,7 @@ Every push to the main branch redeploys the site automatically.
 ## Current limitations
 
 - Payment methods are currently recorded selections; no payment gateway is connected yet
-- Sample hotels are demo data
+- Sample hotels are demo data; newly registered hotels are stored in PostgreSQL and appear through `/api/hotels` for all customers.
 
 ## Roadmap
 
