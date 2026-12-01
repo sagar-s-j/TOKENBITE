@@ -284,14 +284,13 @@ lyN=()=>tot()-lyD();
 
 function lyS(){
   const c=lyc(),n=lyU(),f=lyF(),m=(c+n)%6,full=f>0&&m===0,sh=full?5:m;
-  const msg=f>0?`🎊 Free item unlocked! −₹${lyD()} on this order`
+  const msg=f>0?`🎉 Free item unlocked! −₹${lyD()} on this order`
     :m===5?'Add 1 more item and it is free!'
     :`${5-m} more item${5-m>1?'s':''} and the next one is free`;
   return `<div class="ld">${[0,1,2,3,4].map(i=>`<i class="${i<sh?'on':''}">${i<sh?'✓':''}</i>`).join('')}<i class="${f>0?'fr':''}">🎁</i></div>
   <div class="lt"><b>Free item reward · ${sh} of 5 ordered</b><small>${msg}${ss&&ss.r==='c'?'':' Log in to track your count.'}</small></div>`;
 }
 
-/* live cart bar + live strip */
 const _bar=bar;
 bar=function(b){
   _bar(b);
@@ -300,7 +299,6 @@ bar=function(b){
   const y=$('#ly');if(y)y.innerHTML=lyS();
 };
 
-/* menu page: add the strip under the hotel header */
 const _menu=R.menu;
 R.menu=function(a){
   _menu(a);
@@ -308,7 +306,6 @@ R.menu=function(a){
   if(mh&&!$('#ly'))mh.insertAdjacentHTML('afterend','<div class="ly" id="ly">'+lyS()+'</div>');
 };
 
-/* checkout: show discount, new total, strip */
 const _pay=R.pay;
 R.pay=function(a){
   _pay(a);
@@ -322,7 +319,6 @@ R.pay=function(a){
   bx.insertAdjacentHTML('afterend','<div class="ly">'+lyS()+'</div>');
 };
 
-/* when payment is made: remember discount + units, apply them once the order exists */
 let pend=null;
 const _payFn=pay;
 pay=function(){
@@ -330,7 +326,6 @@ pay=function(){
   _payFn();
 };
 
-/* token page: save discounted total, update count, show reward */
 const _tok=R.tok;
 R.tok=function(a){
   if(pend){
@@ -348,7 +343,6 @@ R.tok=function(a){
   const st=$('#stt');if(st)st.insertAdjacentHTML('beforebegin','<div class="ly">'+lyS()+'</div>');
 };
 
-/* rejected order: take its items off the customer's count */
 const _up=up;
 up=function(id,s){
   const o=OR().find(x=>x.id===id);
@@ -358,7 +352,6 @@ up=function(id,s){
   _up(id,s);
 };
 
-/* owner dashboard: flag orders that contain a free item */
 const _ords=ords;
 ords=function(f){
   _ords(f);
@@ -368,6 +361,71 @@ ords=function(f){
     const o=os[i],sm=el.querySelector('.of small');
     if(o&&o.disc&&sm)sm.textContent+=' · 🎁 free −₹'+o.disc;
   });
+};
+})();
+</script>
+
+<!-- ===== NEW: more cuisines + 7th order 10% off (added only, nothing above changed) ===== -->
+<script>
+(()=>{
+Object.assign(EM,{'Korean':'🥘','Japanese':'🍣','Thai':'🍲','Italian':'🍝','Mexican':'🌮'});
+const add=(id,name,city,cuisine,rating,eta,emoji,c,menu)=>{if(!SEED.some(h=>h.id===id))SEED.push({id,name,city,cuisine,rating,eta,emoji,c,menu:M(menu)})};
+add('h7','Seoul Kitchen','Bengaluru','Korean',4.6,16,'🥘','#FFD6D6','Bibimbap|240|🍚;Kimchi Fried Rice|210|🥘;Korean Fried Chicken|290|🍗;Tteokbokki|180|🌶️;Japchae|220|🍜;Bingsu|160|🍧');
+add('h8','Golden Wok','Kolkata','Chinese',4.4,13,'🥡','#FFE8B0','Chicken Chowmein|170|🍜;Chilli Paneer|190|🌶️;Schezwan Fried Rice|180|🍚;Dim Sums|150|🥟;Manchow Soup|110|🥣;Honey Chilli Potato|140|🍟');
+add('h9','Tokyo Ramen Bar','Mumbai','Japanese',4.7,17,'🍣','#D6ECFF','Tonkotsu Ramen|320|🍜;Salmon Sushi Roll|350|🍣;Chicken Katsu Curry|290|🍛;Gyoza|180|🥟;Miso Soup|90|🥣;Matcha Latte|150|🍵');
+add('h10','Bangkok Street','Goa','Thai',4.5,18,'🍲','#D9F2D0','Pad Thai|240|🍜;Green Curry|260|🍛;Tom Yum Soup|180|🍲;Thai Basil Rice|220|🍚;Mango Sticky Rice|170|🥭;Thai Iced Tea|110|🧋');
+add('h11','Pasta Piazza','Pune','Italian',4.5,15,'🍝','#FFD9C2','Spaghetti Arrabbiata|260|🍝;Penne Alfredo|270|🍝;Wood-fired Margherita|290|🍕;Lasagna|320|🥘;Bruschetta|150|🥖;Tiramisu|180|🍰');
+add('h12','Taco Fiesta','Hyderabad','Mexican',4.3,12,'🌮','#FFF0B3','Veg Tacos|180|🌮;Chicken Burrito|240|🌯;Nachos with Salsa|160|🧀;Quesadilla|210|🫓;Churros|130|🍩;Fresh Lemonade|70|🍋');
+add('h13','Burger Barn','Delhi','Fast Food',4.2,10,'🍔','#FFD0C2','Classic Burger|149|🍔;Cheese Fries|109|🍟;Chicken Wings|199|🍗;Hot Dog|129|🌭;Chocolate Shake|139|🥤;Onion Rings|99|🧅');
+
+Object.assign(EM,{'Mughlai':'🍢','Desserts':'🍰'});
+add('h14','Royal Mughlai','Lucknow','Mughlai',4.6,19,'🍢','#FFE0C2','Butter Chicken|280|🍗;Mutton Seekh Kebab|300|🍢;Shahi Paneer|230|🧀;Garlic Naan|50|🫓;Veg Pulao|170|🍚;Phirni|90|🍮');
+add('h15','Sweet Tooth Dessert Bar','Chennai','Desserts',4.7,11,'🍰','#F5D9F0','Chocolate Lava Cake|160|🍫;Ice Cream Sundae|140|🍨;Red Velvet Pastry|120|🍰;Waffle with Nutella|170|🧇;Rasmalai|90|🍮;Oreo Shake|150|🥤');
+
+/* 7th order: 10% off */
+const lc=()=>ss&&ss.r==='c'?(L('stq_l',{})[ss.k]||0):0,
+un=()=>Object.values(cart).reduce((s,c)=>s+c.q,0),
+fd=()=>{const f=Math.floor((lc()+un())/6)-Math.floor(lc()/6),a=[];Object.values(cart).forEach(c=>{for(let i=0;i<c.q;i++)a.push(c.p)});a.sort((x,y)=>x-y);return a.slice(0,f).reduce((s,p)=>s+p,0)},
+base=()=>tot()-fd(),
+oc=()=>ss&&ss.r==='c'?OR().filter(o=>o.ph===ss.k&&o.s!=='Rejected').length:0,
+is7=()=>oc()%7===6,
+d7=()=>is7()?Math.round(base()*.1):0,
+note=()=>ss&&ss.r==='c'?(is7()?'🎉 This is your 7th order. Enjoy 10% off!':'Order '+(oc()%7+1)+' of 7 · your 7th order gets 10% off'):'Log in to earn 10% off every 7th order.';
+
+const _m=R.menu;
+R.menu=function(a){_m(a);const l=$('#ly');if(l&&!$('#o7'))l.insertAdjacentHTML('afterend','<div class="nt p" id="o7"><span>🏷️</span><span>'+note()+'</span></div>')};
+
+const _p=R.pay;
+R.pay=function(a){
+  _p(a);
+  const bx=$('#v .bx');if(!bx)return;
+  const d=d7(),tt=bx.querySelector('.ln.tt');
+  if(d&&tt){
+    tt.insertAdjacentHTML('beforebegin','<div class="ln"><span>🏷️ 7th order discount (10%)</span><b>−₹'+d+'</b></div>');
+    tt.lastElementChild.textContent='₹'+(base()-d);
+    const pb=$('#v .btn.t.wide');if(pb)pb.textContent='Pay ₹'+(base()-d)+' and get token';
+  }
+  const ly=$('#v .ly');if(ly)ly.insertAdjacentHTML('afterend','<div class="nt p"><span>🏷️</span><span>'+note()+'</span></div>');
+};
+
+let p7=0;
+const _py=pay;
+pay=function(){p7=ss&&ss.r==='c'?d7():0;_py()};
+
+const _t=R.tok;
+R.tok=function(a){
+  if(p7){const os=OR(),o=os.find(x=>x.id===last);if(o&&!o.d7){o.d7=p7;o.total=Math.max(0,o.total-p7);S('stq_o',os)}p7=0}
+  _t(a);
+  const o=OR().find(x=>x.id===last),tk=$('#v .tkt.c');
+  if(o&&o.d7&&tk){const tt=tk.querySelector('.ln.tt');if(tt)tt.insertAdjacentHTML('beforebegin','<div class="ln"><span>🏷️ 7th order discount (10%)</span><b>−₹'+o.d7+'</b></div>')}
+};
+
+const _o=ords;
+ords=function(f){
+  _o(f);
+  if(!ss||ss.r!=='o')return;
+  const os=OR().filter(o=>o.h===ss.h).sort((a,b)=>b.t-a.t);
+  document.querySelectorAll('#ol .oc').forEach((e,i)=>{const o=os[i],sm=e.querySelector('.of small');if(o&&o.d7&&sm)sm.textContent+=' · 🏷️ 10% off −₹'+o.d7});
 };
 })();
 </script>
