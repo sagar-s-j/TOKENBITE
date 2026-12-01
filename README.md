@@ -31,19 +31,55 @@ A single platform that moves ordering and payment to the customer's phone and gi
 ## Tech stack
 
 - HTML, CSS and vanilla JavaScript (single `index.html`, no build step)
-- Browser `localStorage` as the data store for this prototype
-- Deployed as a static site on Vercel
+- Vercel-compatible Node.js serverless functions in `api/`
+- PostgreSQL via the `pg` package
+- `crypto.scrypt` password hashing and HMAC-signed seven-day tokens
+- Docker Compose for local PostgreSQL and application development
 
 ## Run locally
 
-Open `index.html` in any modern browser. No installation needed.
+Copy `.env.example` to `.env` and set `DATABASE_URL` and a long random `JWT_SECRET`.
+Install dependencies and apply the schema plus generated demo seed:
+
+```bash
+npm install
+npm run db:setup
+npm run dev
+```
+
+The local adapter serves the app at `http://localhost:3000` without requiring a Vercel login. The same files under `api/` are deployed as Vercel serverless functions.
+
+### Docker Compose
+
+Docker is the easiest way to run a clean local database and application:
+
+```bash
+docker compose up --build
+```
+
+The app waits for PostgreSQL, runs `schema.sql` and `seed.sql`, and serves on `http://localhost:3000`. Stop it with `docker compose down`; add `-v` if you also want to remove the local database volume.
+
+To regenerate the seed after changing the frontend `SEED` array:
+
+```bash
+node scripts/generate-seed.js
+```
+
+### Backend endpoints
+
+- `POST /api/auth` — customer/owner signup and login; records every attempt and applies login rate limiting.
+- `GET /api/history` — authenticated login history for the current customer or owner.
+- `GET /api/orders` — authenticated customer history or owner hotel orders.
+- `POST /api/orders` — customer order creation; prices and availability are recomputed from PostgreSQL.
+- `PATCH /api/orders` — owner-only status changes and per-item unavailable toggles for the owner’s hotel.
+- `GET /api/health` — database health check.
 
 ## Demo
 
 - **Customer:** create an account on the sign-up screen, pick a hotel and place an order
 - **Hotel owner:** log in with `demo@hotel.com` / `Demo@123` to manage orders for the sample hotel "Spice Route Kitchen", or register your own hotel
 
-Place an order as a customer, then open the owner dashboard in the same browser to see it arrive.
+Place an order as a customer, then use the owner dashboard or the authenticated orders endpoint to see it arrive. For a direct API smoke test, log in as the demo owner, sign up a customer, POST an order, and PATCH its status.
 
 ## Deploy on Vercel
 
@@ -56,8 +92,7 @@ Every push to the main branch redeploys the site automatically.
 
 ## Current limitations
 
-- Data is stored in each browser, so an order placed on one device does not appear on another device
-- Passwords are stored in plain text in the browser and payments are simulated, so this is a prototype and not ready for real customers
+- Payment methods are currently recorded selections; no payment gateway is connected yet
 - Sample hotels are demo data
 
 ## Roadmap

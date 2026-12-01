@@ -1,0 +1,19 @@
+{
+  "name": "tokenbite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Skip the Queue food pre-order app",
+  "main": "index.html",
+  "scripts": {
+    "dev": "node scripts/local-server.js",
+    "db:setup": "node scripts/migrate.js",
+    "start": "node scripts/local-server.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.1",
+    "vercel": "^39.2.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
