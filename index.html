@@ -284,7 +284,7 @@ lyN=()=>tot()-lyD();
 
 function lyS(){
   const c=lyc(),n=lyU(),f=lyF(),m=(c+n)%6,full=f>0&&m===0,sh=full?5:m;
-  const msg=f>0?`🎉 Free item unlocked! −₹${lyD()} on this order`
+  const msg=f>0?`🎊 Free item unlocked! −₹${lyD()} on this order`
     :m===5?'Add 1 more item and it is free!'
     :`${5-m} more item${5-m>1?'s':''} and the next one is free`;
   return `<div class="ld">${[0,1,2,3,4].map(i=>`<i class="${i<sh?'on':''}">${i<sh?'✓':''}</i>`).join('')}<i class="${f>0?'fr':''}">🎁</i></div>
