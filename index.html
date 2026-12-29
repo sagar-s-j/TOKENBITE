@@ -172,7 +172,9 @@ const SEED=[
 {id:'h5',name:'Bean & Brew Café',city:'Pune',cuisine:'Café',rating:4.5,eta:10,emoji:'☕',c:'#E3D9F5',menu:M('Cappuccino|160|☕;Cold Brew|180|🧊;Veg Sandwich|140|🥪;Blueberry Muffin|110|🧁;Croissant|120|🥐;Hot Chocolate|170|🍫')},
 {id:'h6',name:'Tandoor Tales',city:'Chennai',cuisine:'North Indian',rating:4.6,eta:20,emoji:'🍛',c:'#CFE3F7',menu:M('Butter Naan|45|🫓;Dal Makhani|180|🥘;Paneer Tikka|230|🍢;Chicken Tikka|260|🍗;Jeera Rice|120|🍚;Sweet Lassi|70|🥛')}];
 const EM={'South Indian':'🥞','North Indian':'🍛','Biryani':'🍚','Chinese':'🥡','Pizza':'🍕','Café':'☕','Fast Food':'🍔','Multi-cuisine':'🍽️'},COL=['#FFE3A3','#FFD0C2','#FFC9D6','#CDEBDD','#E3D9F5','#CFE3F7'],PM=['UPI / GPay','Card','Wallet','Pay at counter'];
-const hs=()=>SEED.concat(L('stq_h',[])),H=id=>hs().find(h=>h.id===id),OR=()=>L('stq_o',[]),SK=()=>L('stq_k',{}),tot=()=>Object.values(cart).reduce((s,c)=>s+c.q*c.p,0);
+let REMOTE_HOTELS=[];
+async function syncHotels(){try{const r=await fetch('/api/hotels');if(!r.ok)throw new Error('hotel fetch failed');const d=await r.json();if(Array.isArray(d.hotels))REMOTE_HOTELS=d.hotels}catch(e){console.warn('Using local hotel fallback',e)}}
+const hs=()=>REMOTE_HOTELS.length?REMOTE_HOTELS:SEED.concat(L('stq_h',[])),H=id=>hs().find(h=>h.id===id),OR=()=>L('stq_o',[]),SK=()=>L('stq_k',{}),tot=()=>Object.values(cart).reduce((s,c)=>s+c.q*c.p,0);
 if(!L('stq_w',null))S('stq_w',[{e:'demo@hotel.com',p:'Demo@123',h:'h1'}]);
 let ss=L('stq_s',null),cart={},cur=null,last=null,tm=null,fl='All',qq='',A={},pm=0,dt=0,cs=['All'];
 const R={};
@@ -193,21 +195,18 @@ R.home=()=>$('#v').innerHTML=`<div class="hm"><svg class="road" id="road" aria-h
 <footer class="ft"><div><a class="logo" onclick="go('home')">skip<i>the</i>queue</a></div><div><a onclick="go('find')">Find food</a><a onclick="go('auth',{role:'o',mode:'up'})">For hotels</a></div><small>© 2026 Skip the Queue</small></footer></div>`;
 R.find=()=>{cs=['All',...new Set(hs().map(h=>h.cuisine))];$('#v').innerHTML=`<section class="pg"><h2>Find your hotel</h2><div class="sb"><span>🔍</span><input id="q" placeholder="Search by hotel, city or cuisine" value="${esc(qq)}" oninput="qq=this.value;grid()"></div><div class="chs">${cs.map((c,i)=>`<button class="ch ${c===fl?'on':''}" onclick="fl=cs[${i}];R.find()">${esc(c)}</button>`).join('')}</div><div class="gr" id="gr"></div></section>`;grid(1)};
 function grid(a){const t=qq.toLowerCase(),r=hs().filter(h=>(fl==='All'||h.cuisine===fl)&&(h.name+h.city+h.cuisine).toLowerCase().includes(t));$('#gr').innerHTML=r.length?r.map((h,i)=>`<article class="hc ${a?'':'na'}" style="--i:${i}" onclick="cur='${h.id}';cart={};go('menu')"><div class="th" style="background:${h.c}">${h.emoji}</div><div class="bd"><h3>${esc(h.name)}</h3><p>${esc(h.cuisine)}, ${esc(h.city)}</p><div class="mt"><span>⭐ ${h.rating}</span><span>⏱ ${h.eta} min</span></div></div></article>`).join(''):'<p class="em">No hotels match your search. Try another name or cuisine.</p>'}
-R.menu=()=>{if(!cur)return go('find');const h=H(cur),k=SK()[cur]||{};$('#v').innerHTML=`<section class="pg"><button class="bk" onclick="go('find')">← All hotels</button><div class="mh"><div class="th lg" style="background:${h.c}">${h.emoji}</div><div><h2>${esc(h.name)}</h2><p>${esc(h.cuisine)}, ${esc(h.city)}</p></div></div>${h.menu.map((m,i)=>{const o=k[m[0]];return`<div class="it ${o?'so':''}" style="--i:${i}"><span class="ie">${m[2]}</span><div class="ib"><b>${esc(m[0])}</b><small>${o?'Sold out right now':'₹'+m[1]}</small></div><div class="qt"><button ${o?'disabled':''} onclick="q(${i},-1)" aria-label="Remove one">−</button><span id="q${i}">${(cart[m[0]]||{}).q||0}</span><button ${o?'disabled':''} onclick="q(${i},1)" aria-label="Add one">+</button></div></div>`}).join('')}</section>`;bar()};
+R.menu=()=>{if(!cur)return go('find');const h=H(cur),k=SK()[cur]||{};$('#v').innerHTML=`<section class="pg"><button class="bk" onclick="go('find')">← All hotels</button><div class="mh"><div class="th lg" style="background:${h.c}">${h.emoji}</div><div><h2>${esc(h.name)}</h2><p>${esc(h.cuisine)}, ${esc(h.city)}</p></div></div>${h.menu.map((m,i)=>{const o=k[m[0]]||m[3]===false;return`<div class="it ${o?'so':''}" style="--i:${i}"><span class="ie">${m[2]}</span><div class="ib"><b>${esc(m[0])}</b><small>${o?'Sold out right now':'₹'+m[1]}</small></div><div class="qt"><button ${o?'disabled':''} onclick="q(${i},-1)" aria-label="Remove one">−</button><span id="q${i}">${(cart[m[0]]||{}).q||0}</span><button ${o?'disabled':''} onclick="q(${i},1)" aria-label="Add one">+</button></div></div>`}).join('')}</section>`;bar()};
 function q(i,d){const m=H(cur).menu[i],c=cart[m[0]]||{q:0,p:m[1],e:m[2]};c.q=Math.max(0,c.q+d);c.q?cart[m[0]]=c:delete cart[m[0]];$('#q'+i).textContent=c.q;if(d>0)fly(m[2],window.event&&window.event.target);bar(1)}
 function bar(b){const n=Object.values(cart).reduce((s,c)=>s+c.q,0),e=$('#cb');e.innerHTML=`<div><b>${n} item${n>1?'s':''}</b><small>₹${tot()}</small></div><button class="btn t sm" onclick="chk()">Checkout</button>`;e.classList.toggle('show',n>0);document.body.classList.toggle('hc',n>0);if(b){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}}
 function chk(){if(!ss||ss.r!=='c'){toast('Log in to place your order');go('auth',{role:'c',mode:'in',next:'pay'})}else go('pay')}
 R.auth=a=>{A=a;const o=a.role==='o',u=a.mode==='up',f=(id,l,t='text',x='')=>`<label class="f">${l}<input id="${id}" type="${t}" ${x}></label>`,ph=f('ph','Phone number','tel','maxlength="10" inputmode="numeric"');
 $('#v').innerHTML=`<section class="au"><div class="ac"><div class="tabs"><button class="${o?'':'on'}" onclick="sw('c',A.mode)">Customer</button><button class="${o?'on':''}" onclick="sw('o',A.mode)">Hotel owner</button></div><h2>${o?(u?'Register your hotel':'Owner log in'):(u?'Create your account':'Welcome back')}</h2><p>${o?(u?'Start taking orders in minutes.':'Manage orders and menu stock.'):(u?'Order from any hotel and skip the queue.':'Log in to place your order.')}</p><div class="er" id="er"></div>${o?(u?f('nm','Hotel name')+f('ci','City')+`<label class="f">Cuisine<select id="cu">${Object.keys(EM).map(c=>`<option>${c}</option>`).join('')}</select></label>`:'')+f('em','Email','email'):(u?f('nm','Full name'):'')+ph}${f('pw','Password','password')}<button class="btn t wide" onclick="sub()">${u?'Create account':'Log in'}</button><p class="sw2">${u?'Already registered? ':'New here? '}<a onclick="sw(A.role,'${u?'in':'up'}')">${u?'Log in':(o?'Register your hotel':'Create an account')}</a></p>${o&&!u?'<div class="hn">Demo owner: demo@hotel.com / Demo@123</div>':''}</div></section>`};
 function sw(r,m){go('auth',{role:r,mode:m,next:A.next})}
-function sub(){const v=i=>$('#'+i)?$('#'+i).value.trim():'',pw=$('#pw').value,r=A.role,up=A.mode==='up';let m='';
-if(r==='c'){const ph=v('ph'),us=L('stq_u',[]);
-if(up){const n=v('nm');if(n.length<2)m='Enter your full name.';else if(!/^\d{10}$/.test(ph))m='Enter a valid 10-digit phone number.';else if(pw.length<6)m='Use a password with at least 6 characters.';else if(us.some(x=>x.ph===ph))m='This number is already registered. Log in instead.';else{us.push({n,ph,pw});S('stq_u',us);ss={r:'c',n,k:ph}}}
-else{const x=us.find(x=>x.ph===ph&&x.pw===pw);if(!x)m='Phone number or password is incorrect. New here? Create an account.';else ss={r:'c',n:x.n,k:ph}}}
-else{const em=v('em').toLowerCase(),ow=L('stq_w',[]);
-if(!/^\S+@\S+\.\S+$/.test(em))m='Enter a valid email address.';
-else if(up){const n=v('nm'),ci=v('ci'),cu=v('cu');if(n.length<2||ci.length<2)m='Enter your hotel name and city.';else if(pw.length<6)m='Use a password with at least 6 characters.';else if(ow.some(x=>x.e===em))m='This email is already registered. Log in instead.';else{const id='u'+Date.now(),hh=L('stq_h',[]);hh.push({id,name:n,city:ci,cuisine:cu,rating:4.5,eta:15,emoji:EM[cu],c:COL[hh.length%6],menu:DEF});S('stq_h',hh);ow.push({e:em,p:pw,h:id});S('stq_w',ow);ss={r:'o',n,k:em,h:id}}}
-else{const x=ow.find(x=>x.e===em&&x.p===pw);if(!x)m='Email or password is incorrect.';else ss={r:'o',n:H(x.h).name,k:em,h:x.h}}}
+async function sub(){const v=i=>$('#'+i)?$('#'+i).value.trim():'',pw=$('#pw').value,r=A.role,up=A.mode==='up';let m='',em=v('em').toLowerCase();
+if(r==='c'){const ph=v('ph'),us=L('stq_u',[]);if(up){const n=v('nm');if(n.length<2)m='Enter your full name.';else if(!/^\d{10}$/.test(ph))m='Enter a valid 10-digit phone number.';else if(pw.length<6)m='Use a password with at least 6 characters.';else if(us.some(x=>x.ph===ph))m='This number is already registered. Log in instead.';else{us.push({n,ph,pw});S('stq_u',us);ss={r:'c',n,k:ph}}}else{const x=us.find(x=>x.ph===ph&&x.pw===pw);if(!x)m='Phone number or password is incorrect. New here? Create an account.';else ss={r:'c',n:x.n,k:ph}}}
+else if(!/^\S+@\S+\.\S+$/.test(em))m='Enter a valid email address.';
+else if(up){const n=v('nm'),ci=v('ci'),cu=v('cu');if(n.length<2||ci.length<2)m='Enter your hotel name and city.';else if(pw.length<6)m='Use a password with at least 6 characters.';else{try{const response=await fetch('/api/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({role:'owner',action:'signup',email:em,password:pw,hotelName:n,city:ci,cuisine:cu,emoji:EM[cu],color:COL[0]})}),data=await response.json();if(!response.ok) m=data.error?.message||'Unable to register your hotel.';else{ss={r:'o',n: data.profile.hotelName||n,k:em,h:data.profile.hotelId,token:data.token};await syncHotels()}}catch(e){m='Unable to connect to the server. Please try again.'}}}
+else{const ow=L('stq_w',[]),x=ow.find(x=>x.e===em&&x.p===pw);if(!x)m='Email or password is incorrect.';else ss={r:'o',n:H(x.h).name,k:em,h:x.h}}
 const e=$('#er');if(m){e.textContent=m;e.classList.remove('show');void e.offsetWidth;e.classList.add('show')}else{S('stq_s',ss);toast('Welcome, '+ss.n.split(' ')[0]);go(A.next||(r==='c'?'find':'dash'))}}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&$('#er'))sub()});
 R.pay=()=>{if(!Object.keys(cart).length)return go('find');const h=H(cur);$('#v').innerHTML=`<section class="pg"><button class="bk" onclick="go('menu')">← Back to menu</button><h2>Checkout</h2><div class="bx"><h3>${esc(h.name)}</h3>${Object.entries(cart).map(([n,c])=>`<div class="ln"><span>${c.e} ${esc(n)} × ${c.q}</span><b>₹${c.q*c.p}</b></div>`).join('')}<div class="ln tt"><span>Total</span><span>₹${tot()}</span></div></div><h3 class="sh">Payment method</h3><div class="pm">${PM.map((p,i)=>`<button class="${i===pm?'on':''}" onclick="sp(${i})">${['📱','💳','👛','💵'][i]}<br>${p}</button>`).join('')}</div><button class="btn t wide" onclick="pay()">Pay ₹${tot()} and get token</button></section>`};
@@ -269,164 +268,5 @@ if(o){const it=[['🏠','Home',"go('home')",'home'],['🔍','Find food',"go('fin
 $('#fm').innerHTML=it.map((x,i)=>`<button class="fi ${x[3]&&x[3]===cv?'on':''}" style="--i:${i};--d:${(it.length-1-i)*55}ms" onclick="fab(0);${x[2]}"><b>${x[0]}</b>${x[1]}</button>`).join('');void $('#fm').offsetWidth}
 document.body.classList.toggle('fo',o);$('#fb').setAttribute('aria-expanded',o);$('#fb').setAttribute('aria-label',o?'Close menu':'Open menu')}
 addEventListener('keydown',e=>{if(e.key==='Escape')fab(0)});
-nav();setTimeout(()=>go('home'),SPL?950:0);
-</script>
-
-<!-- ===== Loyalty: every 6th item free (NEW, added after your original script) ===== -->
-<script>
-(()=>{
-const LYC=()=>L('stq_l',{}),
-lyc=()=>ss&&ss.r==='c'?(LYC()[ss.k]||0):0,
-lyU=()=>Object.values(cart).reduce((s,c)=>s+c.q,0),
-lyF=()=>Math.floor((lyc()+lyU())/6)-Math.floor(lyc()/6),
-lyD=()=>{const f=lyF(),a=[];Object.values(cart).forEach(c=>{for(let i=0;i<c.q;i++)a.push(c.p)});a.sort((x,y)=>x-y);return a.slice(0,f).reduce((s,p)=>s+p,0)},
-lyN=()=>tot()-lyD();
-
-function lyS(){
-  const c=lyc(),n=lyU(),f=lyF(),m=(c+n)%6,full=f>0&&m===0,sh=full?5:m;
-  const msg=f>0?`🎉 Free item unlocked! −₹${lyD()} on this order`
-    :m===5?'Add 1 more item and it is free!'
-    :`${5-m} more item${5-m>1?'s':''} and the next one is free`;
-  return `<div class="ld">${[0,1,2,3,4].map(i=>`<i class="${i<sh?'on':''}">${i<sh?'✓':''}</i>`).join('')}<i class="${f>0?'fr':''}">🎁</i></div>
-  <div class="lt"><b>Free item reward · ${sh} of 5 ordered</b><small>${msg}${ss&&ss.r==='c'?'':' Log in to track your count.'}</small></div>`;
-}
-
-const _bar=bar;
-bar=function(b){
-  _bar(b);
-  const e=$('#cb'),sm=e&&e.querySelector('small');
-  if(sm&&Object.keys(cart).length)sm.textContent='₹'+lyN()+(lyD()?' · 🎁 free item':'');
-  const y=$('#ly');if(y)y.innerHTML=lyS();
-};
-
-const _menu=R.menu;
-R.menu=function(a){
-  _menu(a);
-  const mh=$('#v .mh');
-  if(mh&&!$('#ly'))mh.insertAdjacentHTML('afterend','<div class="ly" id="ly">'+lyS()+'</div>');
-};
-
-const _pay=R.pay;
-R.pay=function(a){
-  _pay(a);
-  const bx=$('#v .bx');if(!bx)return;
-  const tt=bx.querySelector('.ln.tt'),d=lyD();
-  if(d&&tt){
-    tt.insertAdjacentHTML('beforebegin',`<div class="ln"><span>🎁 Free item reward</span><b>−₹${d}</b></div>`);
-    tt.lastElementChild.textContent='₹'+lyN();
-  }
-  const pb=$('#v .btn.t.wide');if(pb)pb.textContent='Pay ₹'+lyN()+' and get token';
-  bx.insertAdjacentHTML('afterend','<div class="ly">'+lyS()+'</div>');
-};
-
-let pend=null;
-const _payFn=pay;
-pay=function(){
-  if(ss&&ss.r==='c')pend={d:lyD(),n:lyU(),k:ss.k};
-  _payFn();
-};
-
-const _tok=R.tok;
-R.tok=function(a){
-  if(pend){
-    const os=OR(),o=os.find(x=>x.id===last);
-    if(o&&o.disc===undefined){
-      o.disc=pend.d;o.n=pend.n;o.total=Math.max(0,o.total-pend.d);S('stq_o',os);
-      const l=LYC();l[pend.k]=(l[pend.k]||0)+pend.n;S('stq_l',l);
-    }
-    pend=null;
-  }
-  _tok(a);
-  const o=OR().find(x=>x.id===last),tk=$('#v .tkt.c');if(!o||!tk)return;
-  const tt=tk.querySelector('.ln.tt');
-  if(o.disc&&tt)tt.insertAdjacentHTML('beforebegin',`<div class="ln"><span>🎁 Free item reward</span><b>−₹${o.disc}</b></div>`);
-  const st=$('#stt');if(st)st.insertAdjacentHTML('beforebegin','<div class="ly">'+lyS()+'</div>');
-};
-
-const _up=up;
-up=function(id,s){
-  const o=OR().find(x=>x.id===id);
-  if(o&&s==='Rejected'&&o.s==='Preparing'&&o.n){
-    const l=LYC();l[o.ph]=Math.max(0,(l[o.ph]||0)-o.n);S('stq_l',l);
-  }
-  _up(id,s);
-};
-
-const _ords=ords;
-ords=function(f){
-  _ords(f);
-  if(!ss||ss.r!=='o')return;
-  const os=OR().filter(o=>o.h===ss.h).sort((a,b)=>b.t-a.t);
-  document.querySelectorAll('#ol .oc').forEach((el,i)=>{
-    const o=os[i],sm=el.querySelector('.of small');
-    if(o&&o.disc&&sm)sm.textContent+=' · 🎁 free −₹'+o.disc;
-  });
-};
-})();
-</script>
-
-<!-- ===== NEW: more cuisines + 7th order 10% off (added only, nothing above changed) ===== -->
-<script>
-(()=>{
-Object.assign(EM,{'Korean':'🥘','Japanese':'🍣','Thai':'🍲','Italian':'🍝','Mexican':'🌮'});
-const add=(id,name,city,cuisine,rating,eta,emoji,c,menu)=>{if(!SEED.some(h=>h.id===id))SEED.push({id,name,city,cuisine,rating,eta,emoji,c,menu:M(menu)})};
-add('h7','Seoul Kitchen','Bengaluru','Korean',4.6,16,'🥘','#FFD6D6','Bibimbap|240|🍚;Kimchi Fried Rice|210|🥘;Korean Fried Chicken|290|🍗;Tteokbokki|180|🌶️;Japchae|220|🍜;Bingsu|160|🍧');
-add('h8','Golden Wok','Kolkata','Chinese',4.4,13,'🥡','#FFE8B0','Chicken Chowmein|170|🍜;Chilli Paneer|190|🌶️;Schezwan Fried Rice|180|🍚;Dim Sums|150|🥟;Manchow Soup|110|🥣;Honey Chilli Potato|140|🍟');
-add('h9','Tokyo Ramen Bar','Mumbai','Japanese',4.7,17,'🍣','#D6ECFF','Tonkotsu Ramen|320|🍜;Salmon Sushi Roll|350|🍣;Chicken Katsu Curry|290|🍛;Gyoza|180|🥟;Miso Soup|90|🥣;Matcha Latte|150|🍵');
-add('h10','Bangkok Street','Goa','Thai',4.5,18,'🍲','#D9F2D0','Pad Thai|240|🍜;Green Curry|260|🍛;Tom Yum Soup|180|🍲;Thai Basil Rice|220|🍚;Mango Sticky Rice|170|🥭;Thai Iced Tea|110|🧋');
-add('h11','Pasta Piazza','Pune','Italian',4.5,15,'🍝','#FFD9C2','Spaghetti Arrabbiata|260|🍝;Penne Alfredo|270|🍝;Wood-fired Margherita|290|🍕;Lasagna|320|🥘;Bruschetta|150|🥖;Tiramisu|180|🍰');
-add('h12','Taco Fiesta','Hyderabad','Mexican',4.3,12,'🌮','#FFF0B3','Veg Tacos|180|🌮;Chicken Burrito|240|🌯;Nachos with Salsa|160|🧀;Quesadilla|210|🫓;Churros|130|🍩;Fresh Lemonade|70|🍋');
-add('h13','Burger Barn','Delhi','Fast Food',4.2,10,'🍔','#FFD0C2','Classic Burger|149|🍔;Cheese Fries|109|🍟;Chicken Wings|199|🍗;Hot Dog|129|🌭;Chocolate Shake|139|🥤;Onion Rings|99|🧅');
-
-Object.assign(EM,{'Mughlai':'🍢','Desserts':'🍰'});
-add('h14','Royal Mughlai','Lucknow','Mughlai',4.6,19,'🍢','#FFE0C2','Butter Chicken|280|🍗;Mutton Seekh Kebab|300|🍢;Shahi Paneer|230|🧀;Garlic Naan|50|🫓;Veg Pulao|170|🍚;Phirni|90|🍮');
-add('h15','Sweet Tooth Dessert Bar','Chennai','Desserts',4.7,11,'🍰','#F5D9F0','Chocolate Lava Cake|160|🍫;Ice Cream Sundae|140|🍨;Red Velvet Pastry|120|🍰;Waffle with Nutella|170|🧇;Rasmalai|90|🍮;Oreo Shake|150|🥤');
-
-/* 7th order: 10% off */
-const lc=()=>ss&&ss.r==='c'?(L('stq_l',{})[ss.k]||0):0,
-un=()=>Object.values(cart).reduce((s,c)=>s+c.q,0),
-fd=()=>{const f=Math.floor((lc()+un())/6)-Math.floor(lc()/6),a=[];Object.values(cart).forEach(c=>{for(let i=0;i<c.q;i++)a.push(c.p)});a.sort((x,y)=>x-y);return a.slice(0,f).reduce((s,p)=>s+p,0)},
-base=()=>tot()-fd(),
-oc=()=>ss&&ss.r==='c'?OR().filter(o=>o.ph===ss.k&&o.s!=='Rejected').length:0,
-is7=()=>oc()%7===6,
-d7=()=>is7()?Math.round(base()*.1):0,
-note=()=>ss&&ss.r==='c'?(is7()?'🎉 This is your 7th order. Enjoy 10% off!':'Order '+(oc()%7+1)+' of 7 · your 7th order gets 10% off'):'Log in to earn 10% off every 7th order.';
-
-const _m=R.menu;
-R.menu=function(a){_m(a);const l=$('#ly');if(l&&!$('#o7'))l.insertAdjacentHTML('afterend','<div class="nt p" id="o7"><span>🏷️</span><span>'+note()+'</span></div>')};
-
-const _p=R.pay;
-R.pay=function(a){
-  _p(a);
-  const bx=$('#v .bx');if(!bx)return;
-  const d=d7(),tt=bx.querySelector('.ln.tt');
-  if(d&&tt){
-    tt.insertAdjacentHTML('beforebegin','<div class="ln"><span>🏷️ 7th order discount (10%)</span><b>−₹'+d+'</b></div>');
-    tt.lastElementChild.textContent='₹'+(base()-d);
-    const pb=$('#v .btn.t.wide');if(pb)pb.textContent='Pay ₹'+(base()-d)+' and get token';
-  }
-  const ly=$('#v .ly');if(ly)ly.insertAdjacentHTML('afterend','<div class="nt p"><span>🏷️</span><span>'+note()+'</span></div>');
-};
-
-let p7=0;
-const _py=pay;
-pay=function(){p7=ss&&ss.r==='c'?d7():0;_py()};
-
-const _t=R.tok;
-R.tok=function(a){
-  if(p7){const os=OR(),o=os.find(x=>x.id===last);if(o&&!o.d7){o.d7=p7;o.total=Math.max(0,o.total-p7);S('stq_o',os)}p7=0}
-  _t(a);
-  const o=OR().find(x=>x.id===last),tk=$('#v .tkt.c');
-  if(o&&o.d7&&tk){const tt=tk.querySelector('.ln.tt');if(tt)tt.insertAdjacentHTML('beforebegin','<div class="ln"><span>🏷️ 7th order discount (10%)</span><b>−₹'+o.d7+'</b></div>')}
-};
-
-const _o=ords;
-ords=function(f){
-  _o(f);
-  if(!ss||ss.r!=='o')return;
-  const os=OR().filter(o=>o.h===ss.h).sort((a,b)=>b.t-a.t);
-  document.querySelectorAll('#ol .oc').forEach((e,i)=>{const o=os[i],sm=e.querySelector('.of small');if(o&&o.d7&&sm)sm.textContent+=' · 🏷️ 10% off −₹'+o.d7});
-};
-})();
-</script>
-</body></html>
+nav();syncHotels().finally(()=>setTimeout(()=>go('home'),SPL?950:0));
+</script></body></html>

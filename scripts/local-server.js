@@ -6,6 +6,8 @@ const handlers = {
   '/api/auth': require('../api/auth'),
   '/api/orders': require('../api/orders'),
   '/api/history': require('../api/history'),
+  '/api/hotels': require('../api/hotels'),
+  '/api/menu': require('../api/menu'),
   '/api/health': require('../api/health')
 };
 
@@ -43,7 +45,9 @@ const server = http.createServer((req, res) => {
     if (data) {
       try { body = JSON.parse(data); } catch { body = data; }
     }
-    try { await handler(serverRequest(req, body), responseAdapter(res)); }
+  const request = serverRequest(req, body);
+    request.query = Object.fromEntries(new URL(req.url, 'http://localhost').searchParams);
+    try { await handler(request, responseAdapter(res)); }
     catch (error) {
       console.error(error);
       if (!res.writableEnded) {

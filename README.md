@@ -36,29 +36,6 @@ A single platform that moves ordering and payment to the customer's phone and gi
 
 ## Run locally
 
-Open `index.html` in any modern browser. No installation needed.
-
-## Demo
-
-- **Customer:** create an account on the sign-up screen, pick a hotel and place an order
-- **Hotel owner:** log in with `demo@hotel.com` / `Demo@123` to manage orders for the sample hotel "Spice Route Kitchen", or register your own hotel
-
-Place an order as a customer, then open the owner dashboard in the same browser to see it arrive.
-
-## Deploy on Vercel
-
-1. Push this repository to GitHub
-2. On vercel.com, click **Add New > Project** and import the repository
-3. Set Framework Preset to **Other** and leave build settings empty
-4. Click **Deploy**
-
-Every push to the main branch redeploys the site automatically.
-
-## Current limitations
-
-- Data is stored in each browser, so an order placed on one device does not appear on another device
-- Passwords are stored in plain text in the browser and payments are simulated, so this is a prototype and not ready for real customers
-- Sample hotels are demo data
 
 ## Roadmap
 
@@ -74,6 +51,3 @@ Every push to the main branch redeploys the site automatically.
 
 This project began as a canteen ordering system for the Alvas Institute of Engineering & Technology (AIET) as part of an innovation design thinking project, and grew into a platform for hotels and restaurants everywhere.
 
-## Author
-
-Built by sagar s.
